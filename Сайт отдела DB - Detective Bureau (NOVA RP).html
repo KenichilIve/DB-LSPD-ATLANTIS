@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Внутренняя памятка отдела Detective Bureau (DB) LSPD проекта NOVA RP: алгоритм задержания, проведение и правила допросов, банки вопросов, отыгровки и GRM-макросы.">
+<title>DB — Detective Bureau | NOVA RP · LSPD</title>
+<style>
+:root{
+  --bg:#0b0f16; --panel:#131a28; --panel2:#1a2334; --line:#26304a;
+  --gold:#f0c14b; --gold-dim:#a8862c; --text:#dfe6f2; --muted:#8b97ad;
+  --red:#ff6257; --green:#4ade80; --blue:#60a5fa; --purple:#c084fc;
+  --mono:ui-monospace,"Cascadia Mono","Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.55;
+}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.is-hidden{display:none!important}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;
+  padding:10px 18px;background:rgba(11,15,22,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+#menuBtn{
+  display:none;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;font-size:16px;cursor:pointer;
+}
+.brand{font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.brand .badge-dot{color:var(--gold)}
+.searchwrap{margin-left:auto;display:flex;align-items:center;gap:10px;flex:1;max-width:520px}
+#search{
+  width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  color:var(--text);padding:8px 12px;font-size:14px;outline:none;
+}
+#search:focus{border-color:var(--gold-dim)}
+#searchInfo{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* ---------- layout ---------- */
+.layout{display:flex;max-width:1400px;margin:0 auto;gap:0}
+.sidebar{
+  width:250px;flex:0 0 250px;position:sticky;top:53px;align-self:flex-start;
+  height:calc(100vh - 53px);overflow-y:auto;padding:18px 12px;border-right:1px solid var(--line);
+}
+.sidebar h4{
+  color:var(--gold);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  margin:18px 8px 6px;
+}
+.sidebar a{
+  display:block;padding:7px 10px;border-radius:8px;color:var(--muted);font-size:13.5px;
+}
+.sidebar a:hover{background:var(--panel2);color:var(--text);text-decoration:none}
+.sidebar a.active{background:var(--panel2);color:var(--gold);font-weight:600}
+main{flex:1;min-width:0;padding:24px 30px 80px}
+.overlay{display:none}
+
+/* ---------- hero ---------- */
+.hero{
+  background:linear-gradient(135deg,#141c2e 0%,#101725 55%,#171d10 100%);
+  border:1px solid var(--line);border-radius:16px;padding:30px 32px;margin-bottom:26px;
+  position:relative;overflow:hidden;
+}
+.hero:after{
+  content:"🕵️";position:absolute;right:24px;top:50%;transform:translateY(-50%);
+  font-size:96px;opacity:.08;
+}
+.hero h1{margin:0 0 6px;font-size:32px;letter-spacing:1px}
+.hero h1 span{color:var(--gold)}
+.hero .motto{color:var(--muted);font-style:italic;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;font-size:12.5px;color:var(--muted);
+}
+.chip b{color:var(--gold);font-weight:600}
+
+/* ---------- sections ---------- */
+section{margin-bottom:42px;scroll-margin-top:70px}
+h2.sec{
+  font-size:22px;margin:0 0 4px;padding-bottom:10px;border-bottom:2px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+}
+h2.sec .num{color:var(--gold);font-size:16px;font-weight:700}
+h3{font-size:16.5px;margin:24px 0 10px;color:#fff}
+h4.mini{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:18px 0 8px}
+.lead{color:var(--muted);margin:8px 0 18px}
+
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+}
+.card .ct{font-weight:600;margin-bottom:6px;color:#fff}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.card ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+
+.duty{border-left:3px solid var(--gold)}
+.note{
+  background:#14202f;border:1px solid #23405c;border-left:3px solid var(--blue);
+  border-radius:10px;padding:12px 16px;font-size:13.5px;color:#bcd3ee;margin:14px 0;
+}
+.note.warn{background:#241a15;border-color:#5c3a23;border-left-color:var(--red);color:#f0c4b6}
+.note.ok{background:#13231a;border-color:#255c37;border-left-color:var(--green);color:#bfe8cd}
+.note b{color:#fff}
+
+/* ---------- arrest algorithm ---------- */
+.steps{display:grid;gap:10px;counter-reset:st}
+.step-card{
+  display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:13px 16px;align-items:flex-start;
+}
+.step-card .n{
+  flex:0 0 34px;height:34px;border-radius:50%;background:var(--panel2);
+  border:1px solid var(--gold-dim);color:var(--gold);font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.step-card .st{font-weight:600;color:#fff}
+.step-card .sd{color:var(--muted);font-size:13.5px}
+
+/* ---------- checklist ---------- */
+.checklist{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.checklist label{
+  display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px dashed #1e2740;
+  font-size:14px;cursor:pointer;
+}
+.checklist label:last-child{border-bottom:none}
+.checklist input{margin-top:3px;accent-color:var(--gold);width:16px;height:16px}
+.checklist input:checked + span{color:var(--muted);text-decoration:line-through}
+
+/* ---------- rules ---------- */
+.rule{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:12px 15px;margin-bottom:9px;font-size:14px;
+}
+.rule .rid{color:var(--gold);font-weight:700;margin-right:6px}
+.sanction{
+  display:inline-block;background:#3a1a18;border:1px solid #7a2f28;color:#ff9d94;
+  border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap;
+}
+.sanction.blue{background:#152a3d;border-color:#2c537a;color:#8ec5f5}
+.sanction.gold{background:#33290f;border-color:#6b5a1e;color:#f0d68a}
+.rule .note-inline{display:block;color:var(--muted);font-size:13px;margin-top:6px;font-style:italic}
+details.rule-group{
+  background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0;margin-bottom:12px;
+}
+details.rule-group>summary{
+  cursor:pointer;padding:13px 16px;font-weight:600;color:#fff;list-style:none;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+details.rule-group>summary::-webkit-details-marker{display:none}
+details.rule-group>summary:after{content:"▾";color:var(--gold);transition:.2s}
+details.rule-group[open]>summary:after{transform:rotate(-180deg)}
+details.rule-group .inner{padding:0 16px 14px}
+
+/* ---------- questions ---------- */
+.qgroup{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.qgroup h4{margin:0 0 10px;color:#fff;font-size:15px}
+.qgroup ol,.qgroup ul{margin:0;padding-left:20px}
+.qgroup li{margin:7px 0;font-size:14px;color:#cfd8e8}
+.qgroup li::marker{color:var(--gold);font-weight:700}
+.qgroup .sub{color:var(--muted);font-size:12.5px;margin:12px 0 6px;letter-spacing:.5px;text-transform:uppercase}
+.qgroup.deny{border-color:#5c2b26;background:#1c1416}
+.qgroup.deny h4{color:var(--red)}
+.qgroup.deny li::marker{color:var(--red)}
+.tip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:10px;padding:12px 15px}
+.tip .tt{font-weight:600;color:#fff;font-size:14px;margin-bottom:4px}
+.tip p{margin:0;color:var(--muted);font-size:13.5px}
+
+/* ---------- macros ---------- */
+.macro{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  margin-bottom:16px;overflow:hidden;
+}
+.macro .mhead{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;
+  background:var(--panel2);border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.macro .mname{font-weight:700;color:var(--gold)}
+.macro .mdesc{color:var(--muted);font-size:13px}
+.macro .mbody{padding:14px 16px}
+.step-line{
+  display:flex;gap:10px;padding:7px 10px;border-radius:8px;margin-bottom:6px;
+  background:#0e1421;border:1px solid #1d2537;font-family:var(--mono);font-size:13.5px;
+}
+.step-line .cmd{
+  flex:0 0 46px;color:var(--gold);font-weight:700;
+}
+.step-line.say .cmd{color:var(--purple)}
+.step-line.do .cmd{color:var(--blue)}
+.step-line.try .cmd{color:var(--green)}
+.step-line .txt{color:#d7dfee;word-break:break-word}
+.mbtns{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+.btn{
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s;
+}
+.btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+.btn.primary{background:#2a230f;border-color:#6b5a1e;color:var(--gold)}
+.btn.primary:hover{background:#3a3116}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:9px 13px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--panel2);color:var(--gold);font-size:12.5px;letter-spacing:.5px;text-transform:uppercase}
+tr:last-child td{border-bottom:none}
+td.k{color:#fff;font-weight:600}
+td .pen{color:var(--red);font-size:13px}
+
+/* ---------- codes / uk ---------- */
+.ukcard{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;padding:13px 16px}
+.ukcard .art{font-weight:700;color:#fff}
+.ukcard .pen{color:var(--red);font-size:13.5px;margin-top:4px}
+.codeitem{
+  display:flex;gap:12px;align-items:baseline;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;font-size:14px;
+}
+.codeitem .cc{font-family:var(--mono);font-weight:700;flex:0 0 86px}
+.c-green .cc{color:var(--green)} .c-yellow .cc{color:#ffd35c}
+.c-red .cc{color:var(--red)} .c-blue .cc{color:var(--blue)}
+
+/* ---------- laws ---------- */
+.lawcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.lawcard .lt{font-weight:700;color:#fff;margin-bottom:6px}
+.lawcard p{margin:0 0 8px;color:var(--muted);font-size:13.5px}
+.lawcard a{font-size:13px}
+
+footer{
+  border-top:1px solid var(--line);margin-top:30px;padding-top:18px;
+  color:var(--muted);font-size:12.5px;text-align:center;
+}
+
+/* ---------- watermark ---------- */
+.watermark{
+  position:fixed;right:14px;bottom:14px;z-index:45;
+  font-size:11px;letter-spacing:2.5px;text-transform:uppercase;font-weight:600;
+  color:rgba(240,193,75,.42);
+  background:rgba(11,15,22,.45);border:1px solid rgba(240,193,75,.15);
+  padding:5px 12px;border-radius:999px;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  pointer-events:none;user-select:none;-webkit-user-select:none;
+  white-space:nowrap;
+}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  background:#1d2a13;border:1px solid #3f6b2a;color:#c9f0b4;padding:10px 20px;
+  border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#2c1512;border-color:#7a2f28;color:#ffb3ab}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  #menuBtn{display:block}
+  .sidebar{
+    position:fixed;left:0;top:0;height:100vh;z-index:60;background:#0d131d;
+    transform:translateX(-100%);transition:.25s;width:270px;flex-basis:270px;padding-top:16px;
+  }
+  body.menu-open .sidebar{transform:translateX(0)}
+  body.menu-open .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55}
+  main{padding:18px 16px 70px}
+  .hero h1{font-size:24px}
+  #searchInfo{display:none}
+}
+@media print{
+  .topbar,.sidebar,#toast,.mbtns,.watermark{display:none!important}
+  body{background:#fff;color:#000}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button id="menuBtn" aria-label="Меню">☰</button>
+  <div class="brand">🕵️ DB <span class="badge-dot">·</span> Detective Bureau</div>
+  <div class="searchwrap">
+    <input id="search" type="search" placeholder="Поиск: допрос, протокол, детектор лжи…" autocomplete="off">
+    <span id="searchInfo"></span>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <h4>Отдел</h4>
+  <a href="#about">О бюро и юрисдикция</a>
+  <a href="#zaderzhanie">Алгоритм задержания</a>
+  <h4>Допрос</h4>
+  <a href="#dopros">Как проводится допрос</a>
+  <a href="#pravila">Правила допросов</a>
+  <a href="#voprosy">Банки вопросов</a>
+  <a href="#otygrovki">Отыгровки и макросы</a>
+  <h4>Справочник</h4>
+  <a href="#spravochnik">Статьи УК и коды</a>
+  <a href="#baza">Нормативная база</a>
+</aside>
+
+<main>
+
+<!-- ================= HERO ================= -->
+<div class="hero">
+  <h1>DETECTIVE <span>BUREAU</span></h1>
+  <p class="motto">«Истина скрыта в деталях» — интеллектуальный центр LSPD</p>
+  <div class="chips">
+    <span class="chip">Фракция: <b>LSPD · NOVA RP</b></span>
+    <span class="chip">Зона: <b>Центральная часть Los-Santos</b></span>
+    <span class="chip">Допрос: <b>≤ 20 минут</b></span>
+    <span class="chip">Вопросов: <b>≤ 20 за допрос</b></span>
+    <span class="chip">Проверок детектором: <b>≤ 4</b></span>
+    <span class="chip">Оформление по КПК: <b>≤ 40 минут</b></span>
+    <span class="chip">Создан: <b>семья Atlantis</b> для DB LSPD</span>
+  </div>
+</div>
+
+<!-- ================= 1. О БЮРО ================= -->
+<section id="about">
+  <h2 class="sec"><span class="num">01</span> О бюро, юрисдикция и статус</h2>
+  <p class="lead">Сотрудники Detective Bureau не просто патрулируют улицы — они смотрят в самую глубь преступного мира, работая скрытно и методично для ликвидации криминальных структур.</p>
+
+  <h4 class="mini">Ключевые обязанности</h4>
+  <div class="grid g2">
+    <div class="card duty" data-s><div class="ct">🔍 Оперативная работа</div><p>Проведение оперативно-розыскных мероприятий и работа под прикрытием (внедрение).</p></div>
+    <div class="card duty" data-s><div class="ct">🧾 Осмотр и допросы</div><p>Осмотр мест преступлений, сбор улик, проведение допросов свидетелей и подозреваемых.</p></div>
+    <div class="card duty" data-s><div class="ct">📁 Кейс-файлы</div><p>Сбор доказательной базы и составление официальных уголовных дел (кейсов) на криминальные группировки.</p></div>
+    <div class="card duty" data-s><div class="ct">🤝 Контрольные закупки</div><p>Организация и координация контрольных закупок нелегального оружия или наркотических веществ.</p></div>
+  </div>
+
+  <h3>Юрисдикция и взаимодействие</h3>
+  <div class="grid g3">
+    <div class="card" data-s><div class="ct">🗺️ Наша зона</div><p>Основная зона патрулирования — центральная часть Los-Santos.</p></div>
+    <div class="card" data-s><div class="ct">🤝 SAHP</div><p>Работают в Blaine County и на трассах. Не пересекаем юрисдикции без крайней необходимости (погоня, запрос).</p></div>
+    <div class="card" data-s><div class="ct">🏛 FIB</div><p>Передаём им федеральные преступления и тяжкие дела: терроризм, коррупция, наркотрафик.</p></div>
+  </div>
+  <div class="note" data-s><b>Пересечение юрисдикции</b> (Закон «О юрисдикции штата San-Andreas», гл. II): после 23:00 и до 12:00; по одобрению в рацию департамента; при преследовании/погоне — с оповещением и указанием причины; сотрудники под прикрытием — при наличии документации о расследовании (составление уголовного дела, кейс-файл).</div>
+
+  <h3>Доступ и статус секретности</h3>
+  <div class="grid g2">
+    <div class="card" data-s><div class="ct">🚪 3-й этаж департамента</div><p>Сотрудники DB имеют право беспрепятственного прохода на закрытый 3-й этаж (п. 1.4 Устава LSPD). Патрульные офицеры без сопровождения или специального пропуска — нет.</p></div>
+    <div class="card" data-s><div class="ct">🔒 Государственная тайна</div><ul>
+      <li>Личные данные оперативников и детективов DB защищены Законом «О государственной тайне» (ст. 1.3 — FIB осуществляет засекречивание имён сотрудников DB).</li>
+      <li>DB имеет ограниченный допуск к гостайне (ст. 2.2).</li>
+      <li>Делопроизводство и кейс-файлы DB, а также данные сотрудников DB — гостайна (ст. 4.1, 4.5). Разглашение — ст. 10.14 УК.</li>
+      <li>В гражданской форме вправе не раскрывать личность без процессуальной необходимости.</li>
+    </ul></div>
+  </div>
+
+  <h3>Дресс-код и транспорт</h3>
+  <div class="grid g2">
+    <div class="card" data-s><div class="ct">🧥 Гражданская одежда</div><p>При проведении следственных мероприятий и контрольных закупок разрешается отступать от стандартного дресс-кода в рамках Этического кодекса.</p></div>
+    <div class="card" data-s><div class="ct">🚗 Транспорт</div><p>Разрешается использовать немаркированный или личный транспорт (исключение для отделов DB/CID в общих правилах госструктур, п. 2.1). Татуировки/макияж на лице скрывать, если не под прикрытием (п. 2.3).</p></div>
+  </div>
+</section>
+
+<!-- ================= 2. АЛГОРИТМ ЗАДЕРЖАНИЯ ================= -->
+<section id="zaderzhanie">
+  <h2 class="sec"><span class="num">02</span> Алгоритм задержания (строго по порядку)</h2>
+  <p class="lead">Семь шагов от остановки до оформления. Нарушение порядка — основание для отката процедуры и наказания.</p>
+  <div class="steps">
+    <div class="step-card" data-s><div class="n">1</div><div><div class="st">Остановка и контроль</div><div class="sd">Надеть наручники, назвать причину. Сразу после применения наручников представиться и предъявить жетон/удостоверение с указанием своего ID (п. 5.3 общих правил госструктур).</div></div></div>
+    <div class="step-card" data-s><div class="n">2</div><div><div class="st">Миранда</div><div class="sd">Зачитать права — в машине или на месте, если есть угроза.</div></div></div>
+    <div class="step-card" data-s><div class="n">3</div><div><div class="st">Обыск</div><div class="sd">Изъять оружие и запрещённые предметы. С фиксацией изъятого на боди-камеру.</div></div></div>
+    <div class="step-card" data-s><div class="n">4</div><div><div class="st">Доставка</div><div class="sd">Отвезти в участок LSPD. Не конвоировать более двух человек на одного сотрудника (JAIL 120 мин).</div></div></div>
+    <div class="step-card" data-s><div class="n">5</div><div><div class="st">Идентификация</div><div class="sd">Снять маску, проверить паспорт.</div></div></div>
+    <div class="step-card" data-s><div class="n">6</div><div><div class="st">Допрос</div><div class="sd">Максимум 20 минут (внутренний лимит DB; предел правил проекта — 45 минут).</div></div></div>
+    <div class="step-card" data-s><div class="n">7</div><div><div class="st">Оформление</div><div class="sd">Пробить по КПК (лимит 40 минут на всё), заполнить DataBase.</div></div></div>
+  </div>
+  <div class="note" data-s><b>BodyCam обязательна:</b> записи и скриншоты процессуальных действий хранятся 72 часа и предоставляются по запросу администрации (п. 3.1 общих правил госструктур). Запись не действительна после потери сознания, кроме оказания медпомощи.</div>
+</section>
+
+<!-- ================= 3. КАК ПРОВОДИТСЯ ДОПРОС ================= -->
+<section id="dopros">
+  <h2 class="sec"><span class="num">03</span> Как проводится допрос</h2>
+  <p class="lead">Допрос — центральное процессуальное мероприятие DB. Готовься, держи лимиты, фиксируй каждую реплику.</p>
+
+  <h3>3.1 Подготовка: чек-лист перед допросом</h3>
+  <div class="checklist" id="checklist">
+    <label data-s><input type="checkbox" data-key="c1"><span>Есть веское IC-основание: задержание после перестрелки, тяжкое преступление и т.п. (п. 1.1 правил допросов)</span></label>
+    <label data-s><input type="checkbox" data-key="c2"><span>Открыт и сверён кейс-файл: каждый вопрос опирается на материалы текущего расследования (п. 1.6.4)</span></label>
+    <label data-s><input type="checkbox" data-key="c3"><span>Включена и проверена боди-камера — запись хранится 72 часа (п. 3.1 общих правил)</span></label>
+    <label data-s><input type="checkbox" data-key="c4"><span>Подготовлены: папка с материалами дела, протокол допроса, ручка, DataBase</span></label>
+    <label data-s><input type="checkbox" data-key="c5"><span>Комната допроса изолирована: шторы задёрнуты, дверь заблокирована, выставлена охрана</span></label>
+    <label data-s><input type="checkbox" data-key="c6"><span>Задержанным снята маска, проведена идентификация (шаг 5 алгоритма)</span></label>
+    <label data-s><input type="checkbox" data-key="c7"><span>Спланированы вопросы: не более 20, порядок — от общих к деталям</span></label>
+    <label data-s><input type="checkbox" data-key="c8"><span>Запомнены лимиты: допрос ≤ 20 мин (устав) / ≤ 45 мин (проект), оформление ≤ 40 мин</span></label>
+  </div>
+
+  <h3>3.2 Этапы допроса</h3>
+  <div class="grid g3">
+    <div class="card" data-s><div class="ct">① Начало</div><p>Доставить в комнату допроса, показать протокол и материалы дела, обозначить тему и предупредить о фиксации показаний. Зачитать права (Миранда).</p></div>
+    <div class="card" data-s><div class="ct">② Ход допроса</div><p>Открытые вопросы → уточнения → нестыковки. Ответы записывать в протокол и дублировать на боди-камеру. Держать лимиты: 20 вопросов / 20 минут.</p></div>
+    <div class="card" data-s><div class="ct">③ Проверка (опц.)</div><p>Детектор лжи: максимум 4 проверки, только вопрос «Да/Нет» через /do, полный процесс включения оборудования.</p></div>
+    <div class="card" data-s><div class="ct">④ Окончание</div><p>Записать ответы, закрыть папку, предупредить о проверке показаний, передать материалы ответственному сотруднику и обеспечить сопровождение задержанного.</p></div>
+    <div class="card" data-s><div class="ct">⑤ Оформление</div><p>Пробить по КПК, заполнить DataBase, оформить кейс-файл. Общий лимит оформления — 40 минут.</p></div>
+    <div class="card" data-s><div class="ct">⑥ Передача</div><p>Кейс-файлы передаются в прокуратуру или суд для ордеров на задержание и совместных рейдов со SWAT и FIB.</p></div>
+  </div>
+
+  <h3>3.3 Детектор лжи: как применять</h3>
+  <div class="grid g2">
+    <div class="card" data-s><div class="ct">⚙️ Процедура</div><ul>
+      <li>Перед использованием отыграть полный процесс включения и подключения к допрашиваемому.</li>
+      <li>Сотрудник задаёт вопрос через /do, допрашиваемый обязан дать правдивый ответ через /do («Да» / «Нет»).</li>
+      <li>Вопрос дублируется для задержанного в голосовой или текстовый чат.</li>
+      <li>Это <b>единственное</b> исключение из запрета вопросов через /do (п. 1.6).</li>
+    </ul></div>
+    <div class="card" data-s><div class="ct">⚠️ Требования к вопросу</div><ul>
+      <li>Чёткий, корректный, с однозначным ответом «Да» или «Нет» — иначе вопрос недействителен (п. 1.6.3).</li>
+      <li>Не более <b>четырёх</b> проверок за допрос (п. 1.6.2). Нарушение — JAIL 180 мин.</li>
+      <li>Только факты текущего IC-расследования (кейс-файл) — п. 1.6.4.</li>
+      <li>Вытягивание информации постепенно — естественный процесс, это не PG (п. 1.3).</li>
+    </ul></div>
+  </div>
+
+  <h3>3.4 Структура протокола допроса</h3>
+  <table data-s>
+    <tr><th>Раздел протокола</th><th>Что фиксируем</th></tr>
+    <tr><td class="k">Шапка</td><td>Номер кейс-файла, дата и время начала/окончания, место проведения (комната допроса LSPD)</td></tr>
+    <tr><td class="k">Стороны</td><td>ФИО и жетон допрашивающего детектива; ФИО/данные задержанного, номер задержания</td></tr>
+    <tr><td class="k">Основание</td><td>Статья УК, обстоятельства задержания, ссылка на материалы дела</td></tr>
+    <tr><td class="k">Вопросы — ответы</td><td>Каждый вопрос и ответ дословно, с отметкой о проверке детектором лжи (если применялся)</td></tr>
+    <tr><td class="k">Итог</td><td>Выводы, изъятые предметы, следующие процессуальные действия</td></tr>
+    <tr><td class="k">Подписи</td><td>Подпись допрашивающего; отметка о разъяснении прав (Миранда)</td></tr>
+  </table>
+
+  <div class="note warn" data-s><b>Типичные нарушения на допросе:</b> вопросы через /do вне детектора (JAIL 120) · допрос дольше 45 минут (JAIL 60 + откат) · более 20 вопросов (откат) · более 4 проверок детектором (JAIL 180) · угрозы насилием (WARN) · прямые вопросы о ранге и криминальной деятельности без кейс-файла · отсутствие боди-камеры · оскорбления и неуместные звуки в отношении задержанного (NonRP, п. 1.6 общих правил).</div>
+</section>
+
+<!-- ================= 4. ПРАВИЛА ДОПРОСОВ ================= -->
+<section id="pravila">
+  <h2 class="sec"><span class="num">04</span> Правила проведения допросов</h2>
+  <p class="lead">Полный свод правил FIB / LSPD / SAHP с указанием наказаний. Нажмите на группу, чтобы раскрыть.</p>
+
+  <details class="rule-group" open>
+    <summary>1. Официальные допросы и беседы с задержанным</summary>
+    <div class="inner">
+      <div class="rule" data-s><span class="rid">1.1</span>РП-допрос должен иметь веские IC-основания.<span class="sanction">WARN всем участникам</span>
+        <span class="note-inline">Веские основания: задержания после перестрелки, тяжкие преступления и т.п.</span></div>
+      <div class="rule" data-s><span class="rid">1.2</span>Время проведения допроса не может превышать 45 минут.<span class="sanction">JAIL 60 всем + откат допроса</span></div>
+      <div class="rule" data-s><span class="rid">1.2.1</span>Максимальное количество заданных вопросов — не более 20.<span class="sanction">Откат допроса</span></div>
+      <div class="rule" data-s><span class="rid">1.3</span>Допрашиваемому запрещено нарушать правила PG.<span class="sanction">WARN</span>
+        <span class="note-inline">Вытягивание информации во время допроса — естественный процесс; постепенная подача информации не считается за PG.</span></div>
+      <div class="rule" data-s><span class="rid">1.4</span>Допрашиваемый не обязан отвечать чётко на вопросы, связанные с его рангом/влиянием в криминальной организации, а также на прямые вопросы, связанные с криминальной деятельностью фракции.
+        <span class="note-inline">Ответ обязан поступать, однако можно отвечать размыто и косвенно.</span></div>
+      <div class="rule" data-s><span class="rid">1.5</span>Запрещено угрожать насильственными действиями и действиями сексуального характера.<span class="sanction">WARN</span>
+        <span class="note-inline">Например: «Вас сейчас изобьют, если не признаетесь».</span></div>
+      <div class="rule" data-s><span class="rid">1.6</span>Запрещено задавать любые вопросы через /do в процессе проведения допроса.<span class="sanction">JAIL 120 мин</span>
+        <span class="note-inline">Исключение: использование детектора лжи.</span></div>
+      <div class="rule" data-s><span class="rid">1.6.1</span>Разрешено использовать детектор лжи для проверки показаний допрашиваемого.
+        <span class="note-inline">Перед использованием необходимо отыграть полный процесс его включения и подключения к допрашиваемому.</span></div>
+      <div class="rule" data-s><span class="rid">1.6.2</span>Сотрудники имеют право провести не более четырёх проверок на детекторе лжи для получения правдивой информации.<span class="sanction">JAIL 180 мин</span>
+        <span class="note-inline">Проверка и получение информации происходят через /do: сотрудник задаёт вопрос, допрашиваемый обязан дать правдивый ответ через /do. Вопрос дублируется для задержанного в голосовой или текстовый чат.</span></div>
+      <div class="rule" data-s><span class="rid">1.6.3</span>Вопросы через /do для проверки детектором должны быть чёткими, корректными и предполагать однозначный ответ «Да» или «Нет».<span class="sanction blue">Вопрос недействителен</span></div>
+      <div class="rule" data-s><span class="rid">1.6.4</span>Запрещено задавать прямые вопросы, касающиеся принадлежности к криминальным организациям, ранга во фракции или любой нелегальной деятельности, не подтверждённой текущим IC-расследованием (кейс-файлы).
+        <span class="note-inline">Исключение: если информация или вопросы получены в ходе текущего IC-расследования (кейс-файлы), включая данный допрос, их можно использовать для формулировки вопросов.</span></div>
+    </div>
+  </details>
+
+  <details class="rule-group">
+    <summary>2. Допрос с пристрастием</summary>
+    <div class="inner">
+      <div class="note warn" data-s><b>Важно для DB:</b> допрос с элементами пыток — компетенция FIB отдела CID (п. 2.1). Сотрудникам LSPD/DB запрещено прибегать к пыткам, насилию и жестокому обращению — ст. 1.6 Закона о статусе LSPD. Ниже — свод правил для понимания процедуры и контроля.</div>
+      <div class="rule" data-s><span class="rid">2.1</span>Сотрудники FIB отдела CID имеют право провести допрос с элементами пыток подозреваемого для получения важной информации.</div>
+      <div class="rule" data-s><span class="rid">2.1.1</span>Любой допрос с применением физической силы считается вне закона и может повлечь за собой IC-наказание.</div>
+      <div class="rule" data-s><span class="rid">2.2</span>Если подозреваемый в результате допроса с пристрастием оказывается в нокауте (без сознания), он подлежит немедленному освобождению.<span class="sanction">Откат + JAIL 60 всем участникам</span>
+        <span class="note-inline">Потеря сознания отыгрывается через /try (одна попытка). Повторная попытка разрешена только через 20 минут. Исключение: сотрудники могут оказать ПМП с полноценной отыгровкой (минимум 3 строки текста) и дополнительным /try.</span></div>
+      <div class="rule" data-s><span class="rid">2.3</span>Если подозреваемый отказывается отыгрывать РП-процесс, ведёт себя неадекватно, при этом со стороны сотрудников правила не нарушены — он подлежит немедленному освобождению и наказанию согласно правилам проекта.<span class="sanction">WARN отказавшемуся</span></div>
+      <div class="rule" data-s><span class="rid">2.4</span>Запрещено угрожать действиями сексуального характера.<span class="sanction">JAIL 90 мин</span></div>
+      <div class="rule" data-s><span class="rid">2.5</span>Разрешено применять спец. оборудование (кусачки, секатор, молотки и т.д.) при полноценных РП-отыгровках в текстовый чат.<span class="sanction">JAIL 60 мин</span>
+        <span class="note-inline">Наказание — если средства применены без отыгровок или после окончания РП-ситуации.</span></div>
+      <div class="rule" data-s><span class="rid">2.6</span>После допроса с пристрастием агенты FIB обязаны ввести инъекцию по потере памяти, после чего отвезти подозреваемого в укромное место за городом вне зелёных зон и оставить его там.<span class="sanction">WARN всем участникам допроса</span></div>
+    </div>
+  </details>
+
+  <details class="rule-group">
+    <summary>3. Правила участия в допросе от лица подозреваемого</summary>
+    <div class="inner">
+      <div class="rule" data-s><span class="rid">3.1</span>Игрок, попавший на допрос в роли подозреваемого, обязан грамотно отыгрывать РП.<span class="sanction">WARN</span></div>
+      <div class="rule" data-s><span class="rid">3.2</span>Запрещено намеренно затягивать РП.<span class="sanction">WARN</span>
+        <span class="note-inline">Бесполезные вопросы, вопросы без RP-итога и последствий, диалоги без смысловой нагрузки и прочее.</span></div>
+      <div class="rule" data-s><span class="rid">3.3</span>Запрещено утверждать, что вы не боитесь за свою жизнь.<span class="sanction">WARN</span>
+        <span class="note-inline">Приравнивается к PG, а во время допроса с пристрастием — к уходу от RolePlay. Исключение: одобренная администратором биография персонажа с психическими заболеваниями.</span></div>
+      <div class="rule" data-s><span class="rid">3.4</span>Если вас «устранили» после допроса с пристрастием, вся информация, полученная во время допроса, не может использоваться.<span class="sanction">WARN — информация недействительна</span>
+        <span class="note-inline">Вы полностью забываете, что было на допросе.</span></div>
+      <div class="rule" data-s><span class="rid">3.5</span>Запрещено с момента задержания до окончания допроса понижать/повышать игрока в ранге.<span class="sanction">Письменный выговор лидеру</span></div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= 5. БАНКИ ВОПРОСОВ ================= -->
+<section id="voprosy">
+  <h2 class="sec"><span class="num">05</span> Какие вопросы лучше задавать</h2>
+  <p class="lead">Тактика, готовые банки вопросов для свидетеля, подозреваемого и детектора лжи.</p>
+
+  <h3>5.1 Тактика допроса</h3>
+  <div class="grid g2">
+    <div class="tip" data-s><div class="tt">Открытые → закрытые</div><p>Начните с «Расскажите, что произошло», затем сужайте до конкретных фактов и уточнений.</p></div>
+    <div class="tip" data-s><div class="tt">Сначала нейтральные факты</div><p>Время, место, маршрут, действия — а уже потом нестыковки и давление на противоречия.</p></div>
+    <div class="tip" data-s><div class="tt">Перекрёстная проверка</div><p>Один и тот же факт в двух формулировках с паузой между ними — ловите расхождения в показаниях.</p></div>
+    <div class="tip" data-s><div class="tt">Не подсказывайте ответ</div><p>Не «Вы брали пистолет?», а «Какое оружие было у вас?». Наводящий вопрос обнуляет ценность показаний.</p></div>
+    <div class="tip" data-s><div class="tt">Пауза вместо крика</div><p>Молчание после ответа вынуждает дополнять его. Оскорбления и неуместные звуки — NonRP (JAIL 120–180).</p></div>
+    <div class="tip" data-s><div class="tt">Планируйте лимит</div><p>20 вопросов и 20 минут: самые важные — в первые 5 вопросов, детали — в последующие.</p></div>
+    <div class="tip" data-s><div class="tt">Опора на кейс-файл</div><p>Каждый вопрос — из материалов расследования. Так вы не нарушите п. 1.6.4 и получите допустимые доказательства.</p></div>
+    <div class="tip" data-s><div class="tt">Фиксация</div><p>Ответ записывается в протокол и дублируется на боди-камеру сразу, а не по памяти после допроса.</p></div>
+  </div>
+
+  <h3>5.2 Вопросы свидетелю</h3>
+  <div class="qgroup" data-s>
+    <h4>👁 Свидетель / потерпевший — открытые вопросы</h4>
+    <ol>
+      <li>Что вы видели своими глазами? Опишите всё по порядку.</li>
+      <li>Где именно вы находились в момент происшествия?</li>
+      <li>Во сколько это произошло и как вы это поняли?</li>
+      <li>Заметили ли вы подозрительных людей до события? Что они делали?</li>
+      <li>Опишите внешность: рост, телосложение, одежда, особые приметы.</li>
+      <li>Заметили ли вы марку или номера автомобилей?</li>
+      <li>Кто ещё находился рядом и мог это видеть?</li>
+      <li>Что вы услышали? Кто говорил и что именно?</li>
+      <li>Были ли угрозы или применено оружие? Какое именно?</li>
+      <li>Что вы сделали сразу после происшествия?</li>
+      <li>Есть ли у вас фото, видео или записи с камер наблюдения?</li>
+      <li>Согласны ли вы повторно дать показания и быть указанным в деле?</li>
+    </ol>
+  </div>
+
+  <h3>5.3 Вопросы подозреваемому</h3>
+  <div class="qgroup" data-s>
+    <h4>🔫 Пример: вооружённое ограбление магазина — 16 вопросов</h4>
+    <ol>
+      <li>Признаёте ли вы, что находились на месте ограбления магазина?</li>
+      <li>С какой целью вы прибыли к данному магазину?</li>
+      <li>Когда вы узнали о намерении совершить ограбление?</li>
+      <li>Кто предложил совершить ограбление магазина?</li>
+      <li>Кто ещё находился с вами во время ограбления?</li>
+      <li>Как распределялись обязанности между участниками?</li>
+      <li>Кто непосредственно занимался ограблением кассы?</li>
+      <li>Имелось ли у вас при себе огнестрельное оружие во время происшествия?</li>
+      <li>Использовал ли кто-либо из участников оружие для угроз сотрудникам магазина или гражданским лицам?</li>
+      <li>Находились ли в магазине гражданские лица во время ограбления?</li>
+      <li>Выдвигали ли участники ограбления какие-либо требования сотрудникам правоохранительных органов?</li>
+      <li>Каким образом вы планировали покинуть место происшествия?</li>
+      <li>Использовали ли вы транспортное средство для прибытия к магазину или отъезда от него?</li>
+      <li>Назовите цвет одежды, в которую были одеты ваши соучастники, и цвет автомобилей.</li>
+      <li>Предпринимали ли вы попытки скрыть оружие, деньги или другие предметы после задержания?</li>
+      <li>Есть ли у вас сведения о других участниках или обстоятельствах ограбления, которые ещё не были установлены сотрудниками?</li>
+    </ol>
+    <div class="sub">Как адаптировать под другое преступление</div>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">Структура та же: <b>алиби → цель → подготовка → роли → оружие → свидетели → требования → побег → транспорт → приметы → сокрытие улик → новые сведения.</b> Замените состав преступления (кража, нападение, сбыт) — и банк готов. Каждый вопрос должен опираться на материалы кейс-файла (п. 1.6.4).</p>
+  </div>
+
+  <h3>5.4 Вопросы для детектора лжи (строго «Да / Нет»)</h3>
+  <div class="qgroup" data-s>
+    <h4>📡 Базовый комплект (проверка обстоятельств дела)</h4>
+    <ol>
+      <li>Знали ли вы до прибытия к магазину о намерении совершить его ограбление?</li>
+      <li>Находились ли вы внутри магазина во время совершения ограбления?</li>
+      <li>Видели ли вы лично оружие у других участников во время ограбления?</li>
+      <li>Обсуждали ли вы с другими задержанными обстоятельства данного ограбления до задержания?</li>
+    </ol>
+    <div class="sub">Дополнительные комплекты (максимум 4 проверки за допрос!)</div>
+    <ul>
+      <li>Имелось ли у вас при себе оружие во время задержания?</li>
+      <li>Предпринимали ли вы попытки скрыть оружие или деньги после задержания?</li>
+      <li>Прибыли ли вы к магазину на автомобиле, управлявшемся другим участником?</li>
+      <li>Получали ли вы долю от похищенного имущества?</li>
+      <li>Знакомы ли вы лично с остальными задержанными?</li>
+      <li>Покидали ли вы место преступления вместе с остальными участниками?</li>
+      <li>Совершали ли вы во время ограбления действия, не входившие в вашу «задачу» по плану?</li>
+    </ul>
+    <div class="sub">Формулировка</div>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">Только однозначные «Да/Нет», без двойных отрицаний и «или» (п. 1.6.3). Вопрос обязан опираться на текущее IC-расследование (п. 1.6.4). Перед первой проверкой — полная отыгровка включения и подключения детектора (п. 1.6.1).</p>
+  </div>
+
+  <div class="qgroup deny" data-s>
+    <h4>🚫 Чего спрашивать нельзя</h4>
+    <ul>
+      <li>Прямые вопросы о принадлежности к криминальной организации, ранге или нелегальной деятельности без подтверждения кейс-файлом (п. 1.6.4).</li>
+      <li>Любые вопросы через /do во время допроса, кроме проверок детектором лжи (п. 1.6) — JAIL 120 мин.</li>
+      <li>Угрозы насильственными действиями и действиями сексуального характера (п. 1.5, 2.4).</li>
+      <li>Наводящие вопросы с подсказкой ответа и вопросы, не несущие RP-итога (п. 3.2).</li>
+      <li>Вопросы не по делу, затягивающие процесс: лимит — 20 вопросов и 20–45 минут.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= 6. ОТЫГРОВКИ ================= -->
+<section id="otygrovki">
+  <h2 class="sec"><span class="num">06</span> Отыгровки и макросы отдела</h2>
+  <p class="lead">Готовые макросы DB. Кнопка «Текст» копирует отыгровку для чата, кнопка «GRM-код» — код макроса для импорта в GRM.</p>
+  <div id="macros"></div>
+  <div class="note" data-s><b>Как пользоваться:</b> <code>/me</code> — действие персонажа, <code>/do</code> — факт/реальность («что происходит»), <code>/b</code> — произнесённая реплика, <code>/try</code> — попытка (используйте осторожно: одна попытка, повтор не раньше чем через 20 минут в ситуациях с потерей сознания). Дублируйте важные факты на боди-камеру.</div>
+</section>
+
+<!-- ================= 7. СПРАВОЧНИК ================= -->
+<section id="spravochnik">
+  <h2 class="sec"><span class="num">07</span> Справочник патрульного и детектива</h2>
+
+  <h3>Топ-5 статей УК для патрульного</h3>
+  <div class="grid g3">
+    <div class="ukcard" data-s><div class="art">🔴 10.11 Оскорбление гос. сотрудника</div><div class="pen">Хамство, дерзость → до 40 мес. + 8.000$ + карцер</div></div>
+    <div class="ukcard" data-s><div class="art">🔴 10.12 Неподчинение законным требованиям</div><div class="pen">→ до 30 мес. + 9.000$</div></div>
+    <div class="ukcard" data-s><div class="art">🔴 10.13 Помеха работе сотрудника</div><div class="pen">→ до 20 мес. + 7.500$</div></div>
+    <div class="ukcard" data-s><div class="art">🔴 6.2 Ограбление (открытое хищение)</div><div class="pen">→ до 40 мес. + 5.000$</div></div>
+    <div class="ukcard" data-s><div class="art">🔴 8.6 Незаконное хранение/ношение оружия</div><div class="pen">→ до 30 мес. + 7.000$ + конфискация лицензии</div></div>
+  </div>
+
+  <h3>Экстренные коды проекта</h3>
+  <div class="grid g2">
+    <div class="codeitem c-red" data-s><span class="cc">CODE 0</span><span>Офицер на земле / перестрелка</span></div>
+    <div class="codeitem c-red" data-s><span class="cc">CODE 1</span><span>Открыть огонь / вооружённое сопротивление</span></div>
+  </div>
+
+  <h3>Лимиты и сроки — в одном месте</h3>
+  <table data-s>
+    <tr><th>Параметр</th><th>Норма</th><th>Наказание при нарушении</th></tr>
+    <tr><td class="k">Допрос (устав DB)</td><td>до 20 минут</td><td class="pen">—</td></tr>
+    <tr><td class="k">Допрос (правила проекта)</td><td>до 45 минут</td><td class="pen">JAIL 60 всем + откат</td></tr>
+    <tr><td class="k">Вопросов за допрос</td><td>не более 20</td><td class="pen">Откат допроса</td></tr>
+    <tr><td class="k">Проверок детектором лжи</td><td>не более 4</td><td class="pen">JAIL 180</td></tr>
+    <tr><td class="k">Вопросы через /do</td><td>только детектор лжи</td><td class="pen">JAIL 120</td></tr>
+    <tr><td class="k">Оформление по КПК</td><td>40 минут на всё</td><td class="pen">—</td></tr>
+    <tr><td class="k">Хранение записей BodyCam</td><td>72 часа</td><td class="pen">JAIL до 180 / WARN</td></tr>
+    <tr><td class="k">Повтор /try (потеря сознания)</td><td>через 20 минут; ПМП — отыгровка от 3 строк</td><td class="pen">Откат + JAIL 60 всем</td></tr>
+    <tr><td class="k">Конвоирование</td><td>не более 2 человек на сотрудника</td><td class="pen">JAIL 120</td></tr>
+    <tr><td class="k">Наручники</td><td>2 пары у сотрудника</td><td class="pen">JAIL 60</td></tr>
+  </table>
+</section>
+
+<!-- ================= 8. НОРМАТИВНАЯ БАЗА ================= -->
+<section id="baza">
+  <h2 class="sec"><span class="num">08</span> Нормативная база отдела</h2>
+  <p class="lead">Документы, на которые опирается работа DB. Ссылки ведут на форум NOVA RP.</p>
+  <div class="grid g2">
+    <div class="lawcard" data-s><div class="lt">📜 Правила проведения допросов для FIB / LSPD / SAHP</div><p>Главный документ раздела: официальные допросы, детектор лжи, допрос с пристрастием, обязанности подозреваемого.</p><a href="https://forum.nova-rp.com/threads/402996/" target="_blank" rel="noopener">forum.nova-rp.com/threads/402996</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Общие правила государственных структур</div><p>BodyCam, обыски, форма и экипировка, личный транспорт (исключение DB/CID), конвоирование, взятки, злоупотребление полномочиями.</p><a href="https://forum.nova-rp.com/threads/407999/" target="_blank" rel="noopener">forum.nova-rp.com/threads/407999</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Общие правила проекта</div><p>PG/MG, затягивание RolePlay (4.17), поведение при задержании, провокации сотрудников.</p><a href="https://forum.nova-rp.com/threads/406242/" target="_blank" rel="noopener">forum.nova-rp.com/threads/406242</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Закон о статусе LSPD</div><p>Права и обязанности департамента, запрет пыток (ст. 1.6), контроль прокуратуры, передача дел FIB и SAHP.</p><a href="https://forum.nova-rp.com/threads/410609/" target="_blank" rel="noopener">forum.nova-rp.com/threads/410609</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Закон «О юрисдикции штата San-Andreas»</div><p>Зоны юрисдикций, условия пересечения (гл. II), работа под прикрытием с документацией кейс-файла.</p><a href="https://forum.nova-rp.com/threads/410604/" target="_blank" rel="noopener">forum.nova-rp.com/threads/410604</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Закон «О государственной тайне штата SA»</div><p>Допуски, ст. 1.3 (засекречивание имён DB), ст. 2.2, ст. 4.1/4.5 (кейс-файлы и данные DB), ответственность — ст. 10.14 УК.</p><a href="https://forum.nova-rp.com/threads/410597/" target="_blank" rel="noopener">forum.nova-rp.com/threads/410597</a></div>
+    <div class="lawcard" data-s><div class="lt">📜 Закон о документообороте</div><p>Единые требования к документам и актам правоохранительных структур; документы, оформленные с нарушениями, недействительны.</p><a href="https://forum.nova-rp.com/threads/410606/" target="_blank" rel="noopener">forum.nova-rp.com/threads/410606</a></div>
+  </div>
+</section>
+
+<footer>
+  <div style="color:var(--gold);font-size:14px;font-weight:600;margin-bottom:8px">🏛 Сайт создан семьей <b>Atlantis</b> для отдела <b>DB LSPD</b></div>
+  🕵️ Detective Bureau LSPD · внутренняя памятка отдела · NOVA RP · собрано 12.12.2026<br>
+  Источники: форум NOVA RP, Устав LSPD, правила проведения допросов. Материал носит справочный характер — при расхождениях действует текст нормативного документа.
+</footer>
+
+</main>
+</div>
+
+<div class="watermark">Atlantis FAMQ</div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   МАКРОСЫ ОТДЕЛА — добавляйте новые, кнопки появятся сами.
+   t: me | do | say(=/b) | try
+   ========================================================= */
+const MACROS = [
+  {
+    name: "Жетон", hud: true,
+    desc: "Предъявление удостоверения при первом контакте",
+    steps: [
+      {t:"me",  x:"достал из внутреннего кармана служебное удостоверение с эмблемой LSPD и надписью «Detective Bureau»"},
+      {t:"me",  x:"поднёс удостоверение к уровню глаз задержанного, после чего убрал его обратно во внутренний карман"},
+      {t:"say", x:"Детектив LSPD, подразделение Detective Bureau, жетон №[Ваш номер]."},
+      {t:"do",  x:"Удостоверение подлинное. Документ продемонстрирован визуально и не передавался в руки третьим лицам."}
+    ]
+  },
+  {
+    name: "Миранда", hud: true,
+    desc: "Зачитывание прав при задержании (шаг 2 алгоритма)",
+    steps: [
+      {t:"me",  x:"надел наручники на задержанного, назвал причину задержания и приостановил его движения"},
+      {t:"say", x:"Вы задержаны. У вас есть право хранить молчание: всё, что вы скажете, может быть использовано против вас в суде. Вы имеете право на адвоката. Если вы не можете позволить себе адвоката, вам будет назначен государственный."},
+      {t:"do",  x:"Права зачитаны в полном объёме до начала допроса. Задержанный подтвердил, что понял свои права."}
+    ]
+  },
+  {
+    name: "Начало допроса", hud: true,
+    desc: "Размещение в комнате допроса и открытие процедуры",
+    steps: [
+      {t:"me",  x:"провёл задержанного в комнату допроса, указал на стул напротив стола и занял место напротив него"},
+      {t:"do",  x:"В комнате установлена камера видеонаблюдения, на столе находятся материалы дела и протокол допроса."},
+      {t:"me",  x:"открыл папку с материалами дела и внимательно посмотрел на задержанного"},
+      {t:"say", x:"Вы находитесь на допросе по делу о предполагаемом вооружённом ограблении. Я советую отвечать чётко и последовательно. Все ваши показания будут зафиксированы и проверены."}
+    ]
+  },
+  {
+    name: "Окончание допроса", hud: true,
+    desc: "Завершение процедуры и передача материалов",
+    steps: [
+      {t:"me",  x:"записал ответы задержанного, проверил содержание протокола и закрыл папку с материалами дела"},
+      {t:"say", x:"Ваши показания зафиксированы. Все сообщённые сведения будут проверены и сопоставлены с материалами расследования. При выявлении противоречий потребуется дополнительное разбирательство. Допрос окончен. Ожидайте дальнейших процессуальных действий в соответствии с законами юрисдикции штата."},
+      {t:"me",  x:"передал материалы ответственному сотруднику и распорядился обеспечить дальнейшее сопровождение задержанного в установленном порядке"},
+      {t:"do",  x:"Протокол допроса оформлен и передан на дальнейшее рассмотрение."}
+    ]
+  },
+  {
+    name: "Сохранность улик", hud: false,
+    desc: "Фиксация и упаковка вещественного доказательства на месте",
+    steps: [
+      {t:"me",  x:"надел чистые латексные перчатки и достал тактический фонарь"},
+      {t:"me",  x:"сфотографировал предмет с двух ракурсов на месте обнаружения, не перемещая его"},
+      {t:"do",  x:"Предмет зафиксирован в исходном положении. Приняты меры по предотвращению загрязнения улики."},
+      {t:"me",  x:"с помощью пинцета поместил предмет в стерильный прозрачный ZIP-пакет и герметично запечатал его"},
+      {t:"me",  x:"прикрепил бирку, указав дату, время, место изъятия и личный номер"},
+      {t:"do",  x:"Улика изолирована, упакована и промаркирована. Цепочка сохранности вещественных доказательств не нарушена."}
+    ]
+  },
+  {
+    name: "Гос тайна", hud: false,
+    desc: "Изоляция кабинета и внесение показаний в закрытую базу DB",
+    steps: [
+      {t:"me",  x:"убедился, что шторы в кабинете плотно задёрнуты, дверь заблокирована изнутри, а снаружи выставлена охрана"},
+      {t:"do",  x:"Помещение изолировано от посторонних. Режим секретности и защиты служебной тайны соблюдён."},
+      {t:"me",  x:"достал служебный планшет с защищённым доступом и начал вносить показания в закрытую базу данных Detective Bureau"},
+      {t:"do",  x:"Информация вносится в реестр дел с грифом «Конфиденциально». Доступ предоставлен только уполномоченным сотрудникам DB и руководству LSPD."}
+    ]
+  },
+  {
+    name: "Наркотест", hud: false,
+    desc: "Экспресс-тест на наркотические вещества при задержании",
+    steps: [
+      {t:"me",  x:"надел перчатки, достал экспресс-тест на наркотики и вскрыл упаковку в присутствии напарника"},
+      {t:"me",  x:"внёс пробу вещества в тест-пакет, раздавил ампулу с реагентом и встряхнул пакет"},
+      {t:"try", x:"определил наличие наркотического вещества по изменению цвета реагента"},
+      {t:"me",  x:"зафиксировал результат и время на камеру, после чего раздельно упаковал пробу и изъятое вещество"}
+    ]
+  }
+];
+
+/* ---------- helpers ---------- */
+const CMD = {me:"/me", do:"/do", say:"/b", try:"/try"};
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function toast(msg, err){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!err);
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function copyText(str){
+  const done = ()=>toast("Скопировано ✓");
+  const fail = ()=>toast("Не удалось скопировать", true);
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(str).then(done).catch(()=>fallback(str,done,fail));
+  } else fallback(str,done,fail);
+}
+function fallback(str,done,fail){
+  const ta = document.createElement("textarea");
+  ta.value = str;
+  ta.style.cssText = "position:fixed;opacity:0;top:0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+  ta.remove();
+  ok ? done() : fail();
+}
+
+/* ---------- GRM-код: {"v":1,"kind":"macro",...} → GRM1.<url-safe base64> ---------- */
+function grmEncode(m){
+  const obj = {v:1, kind:"macro", macro:{
+    name: m.name,
+    hud: m.hud !== false,
+    steps: m.steps.map(s=>({type:s.t, text:s.x}))
+  }};
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  for(let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+  return "GRM1." + btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+
+/* ---------- render macros ---------- */
+(function renderMacros(){
+  const wrap = document.getElementById("macros");
+  MACROS.forEach((m, i)=>{
+    const card = document.createElement("div");
+    card.className = "macro";
+    card.setAttribute("data-s","");
+    const stepsHtml = m.steps.map(s=>
+      '<div class="step-line '+s.t+'"><span class="cmd">'+CMD[s.t]+'</span><span class="txt">'+esc(s.x)+'</span></div>'
+    ).join("");
+    const text = m.steps.map(s=>CMD[s.t]+" "+s.x).join("\n");
+    card.innerHTML =
+      '<div class="mhead"><span class="mname">'+esc(m.name)+'</span><span class="mdesc">'+esc(m.desc||"")+'</span></div>'+
+      '<div class="mbody">'+stepsHtml+'</div>'+
+      '<div class="mbtns">'+
+        '<button class="btn primary" data-act="text">📋 Скопировать текст</button>'+
+        '<button class="btn" data-act="grm">🧬 Скопировать GRM-код</button>'+
+      '</div>';
+    card.querySelector('[data-act="text"]').addEventListener("click", ()=>copyText(text));
+    card.querySelector('[data-act="grm"]').addEventListener("click", ()=>copyText(grmEncode(m)));
+    wrap.appendChild(card);
+  });
+})();
+
+/* ---------- search ---------- */
+(function search(){
+  const input = document.getElementById("search");
+  const info = document.getElementById("searchInfo");
+  const items = Array.from(document.querySelectorAll("[data-s]"));
+  const sections = Array.from(document.querySelectorAll("main section"));
+  input.addEventListener("input", ()=>{
+    const q = input.value.trim().toLowerCase();
+    let visible = 0;
+    items.forEach(el=>{
+      const match = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle("is-hidden", !match);
+      if(match && q) visible++;
+    });
+    sections.forEach(sec=>{
+      if(!q){ sec.classList.remove("is-hidden"); return; }
+      const any = sec.querySelector("[data-s]:not(.is-hidden)");
+      sec.classList.toggle("is-hidden", !any);
+    });
+    info.textContent = q ? "найдено: " + visible : "";
+  });
+  input.addEventListener("keydown", e=>{
+    if(e.key === "Escape"){ input.value = ""; input.dispatchEvent(new Event("input")); }
+  });
+})();
+
+/* ---------- checklist: localStorage ---------- */
+(function checklist(){
+  document.querySelectorAll("#checklist input[type=checkbox]").forEach(cb=>{
+    const key = "db_check_" + cb.dataset.key;
+    try{ cb.checked = localStorage.getItem(key) === "1"; }catch(e){}
+    cb.addEventListener("change", ()=>{
+      try{ localStorage.setItem(key, cb.checked ? "1" : "0"); }catch(e){}
+    });
+  });
+})();
+
+/* ---------- sidebar: mobile toggle + active section ---------- */
+(function nav(){
+  const body = document.body;
+  document.getElementById("menuBtn").addEventListener("click", ()=>body.classList.toggle("menu-open"));
+  document.getElementById("overlay").addEventListener("click", ()=>body.classList.remove("menu-open"));
+  document.querySelectorAll(".sidebar a").forEach(a=>{
+    a.addEventListener("click", ()=>body.classList.remove("menu-open"));
+  });
+  const links = Array.from(document.querySelectorAll(".sidebar a"));
+  const obs = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){
+        links.forEach(l=>l.classList.toggle("active", l.getAttribute("href") === "#" + en.target.id));
+      }
+    });
+  }, {rootMargin:"-20% 0px -70% 0px"});
+  document.querySelectorAll("main section").forEach(s=>obs.observe(s));
+})();
+</script>
+</body>
+</html>
